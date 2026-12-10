@@ -27,6 +27,25 @@ Kind  Profile   Method              UsesWindowsLogon Verdict
 Wi-Fi CorpWiFi  PEAP + EAP-MSCHAPv2             True AFFECTED: PEAP-MSCHAPv2 with Windows logon credentials, Enforce mode
 ```
 
+## Run it across a fleet with Intune Remediations
+
+Upload `Test-NtlmV1WifiImpact.ps1` as the **detection script** of a Remediations package in the Intune admin
+center. No remediation script is needed: the report then lists every device with an issue. Intune cannot pass
+parameters, so the script switches to detection mode by itself when the Intune Management Extension runs it from
+`C:\Windows\IMECache\HealthScripts`. On one PC, `-Detection` gives the same output.
+
+- Run this script using the logged-on credentials: **No** (runs as SYSTEM, so the event log and Credential Guard
+  checks work). Profiles that exist only for one user may not show when the script runs as SYSTEM.
+- Exit code 1 = at least one profile is AFFECTED or AT RISK. Exit code 0 = nothing depends on NTLMv1 SSO.
+- One output line (Intune keeps up to 2,048 characters), shown per device in the Remediations report and its CSV export:
+
+```
+AFFECTED: 1 of 2 802.1X profiles use PEAP-MSCHAPv2 with Windows logon credentials (Wi-Fi CorpWiFi); update KB5127648; BlockNtlmv1SSO not set; Credential Guard False; event 4025 (14 days) 37
+```
+
+Remediations need Windows Enterprise E3/E5 or Education A3/A5 licences (Microsoft's requirement). Without them, use
+`-Csv` from a startup script instead.
+
 ## What it reads
 
 | Check | Source |
